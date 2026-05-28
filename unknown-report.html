@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>UNKNOWN REPORT — 제작 일정</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090b10; --bg2: #0d0f18; --bg3: #13161f;
+    --border: #1d2030; --border2: #252840;
+    --text: #c8ccd8; --text2: #7a7f96; --text3: #454960;
+    --accent: #7c6ff7; --accent2: #5b8dd9;
+    --ai: #1fd4b0; --manual: #f07640; --deadline: #e8415a;
+    --story: #5b8dd9; --draw: #9b7cf4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', monospace; overflow: hidden; }
+  #header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 12px 16px 10px; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .logo-row { display: flex; align-items: center; gap: 10px; }
+  .logo-mark { width: 34px; height: 34px; background: linear-gradient(135deg, #7c6ff7, #5b8dd9); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 12px; color: #fff; letter-spacing: 1px; }
+  .logo-text { font-size: 13px; font-weight: 900; color: #e0e3f0; letter-spacing: 2px; }
+  .logo-sub { font-size: 9px; color: var(--text3); letter-spacing: 1px; margin-top: 1px; }
+  .header-stats { display: flex; gap: 16px; }
+  .hstat { text-align: right; }
+  .hstat-val { font-size: 16px; font-weight: 800; line-height: 1; }
+  .hstat-label { font-size: 9px; color: var(--text3); letter-spacing: 1px; margin-top: 2px; }
+  .hstat-unit { font-size: 10px; font-weight: 400; }
+  .stats-row { display: flex; gap: 8px; }
+  .stat-pill { flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; }
+  .stat-pill-label { font-size: 9px; color: var(--text3); letter-spacing: 1px; }
+  .stat-pill-val { font-size: 15px; font-weight: 800; }
+  #app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  .view { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transition: transform 0.28s cubic-bezier(.4,0,.2,1), opacity 0.28s; }
+  .view.hidden { transform: translateX(100%); opacity: 0; pointer-events: none; }
+  #list-view { padding-top: 130px; overflow-y: auto; }
+  .list-inner { padding: 12px 14px 80px; }
+  .section-label { font-size: 9px; color: var(--text3); letter-spacing: 2px; font-family: 'IBM Plex Mono', monospace; margin-bottom: 8px; padding-left: 2px; }
+  .ep-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; padding: 14px; cursor: pointer; transition: all 0.15s; -webkit-user-select: none; user-select: none; }
+  .ep-card:active { background: var(--bg3); border-color: var(--border2); }
+  .ep-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ep-card-title { font-size: 15px; font-weight: 700; color: #e0e3f0; }
+  .ep-status { font-size: 10px; letter-spacing: 1px; }
+  .ep-status.pending { color: var(--text3); }
+  .ep-status.active { color: var(--manual); }
+  .ep-status.done { color: var(--ai); }
+  .ep-prog-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+  .ep-prog-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .ep-card-bottom { display: flex; align-items: center; justify-content: space-between; }
+  .ep-stages-preview { display: flex; gap: 3px; }
+  .stage-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .ep-deadline { font-size: 10px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+  .ep-pct { font-size: 11px; color: var(--text3); }
+  .add-btn-wrap { padding: 4px 0 8px; }
+  .add-ep-btn { width: 100%; padding: 13px; background: none; border: 1px dashed var(--border2); border-radius: 10px; color: var(--accent); font-size: 13px; font-family: 'Noto Sans KR', monospace; cursor: pointer; letter-spacing: 1px; }
+  .add-ep-btn:active { background: var(--bg3); }
+  #detail-view { background: var(--bg); overflow-y: auto; padding-bottom: 40px; }
+  .detail-header { position: sticky; top: 0; z-index: 50; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 12px 16px; }
+  .detail-header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .back-btn { background: none; border: none; color: var(--accent); font-size: 18px; padding: 4px 8px 4px 0; cursor: pointer; font-family: inherit; }
+  .detail-title-wrap { flex: 1; }
+  .detail-title { font-size: 20px; font-weight: 900; color: #e0e3f0; letter-spacing: 1px; border: none; background: none; width: 100%; outline: none; font-family: 'Noto Sans KR', monospace; }
+  .detail-deadline-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .deadline-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; }
+  .deadline-input { background: none; border: none; border-bottom: 1px solid var(--border2); color: var(--text2); font-size: 12px; outline: none; font-family: 'IBM Plex Mono', monospace; padding: 2px 4px; }
+  .delete-ep-btn { background: none; border: 1px solid #e8415a44; color: var(--deadline); font-size: 11px; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; }
+  .detail-prog-row { display: flex; align-items: center; gap: 10px; }
+  .detail-prog-bar { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .detail-prog-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .detail-prog-pct { font-size: 11px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; width: 32px; text-align: right; }
+  .stages-wrap { padding: 16px 14px 0; }
+  .stage-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: all 0.15s; -webkit-user-select: none; user-select: none; }
+  .stage-row:active { background: var(--bg3); }
+  .stage-row.checked { border-color: transparent; }
+  .stage-num { font-size: 10px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; width: 18px; flex-shrink: 0; }
+  .stage-check { width: 24px; height: 24px; border-radius: 6px; border: 2px solid; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-size: 14px; font-weight: 900; color: #fff; }
+  .stage-info { flex: 1; }
+  .stage-name { font-size: 14px; font-weight: 700; color: #d0d4e8; }
+  .stage-type-label { font-size: 10px; letter-spacing: 1px; margin-top: 2px; }
+  .memo-wrap { padding: 16px 14px; }
+  .memo-label { font-size: 9px; color: var(--text3); letter-spacing: 2px; margin-bottom: 8px; }
+  .memo-area { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 13px; padding: 12px 14px; outline: none; resize: none; font-family: 'Noto Sans KR', monospace; line-height: 1.6; }
+  .memo-area::placeholder { color: var(--text3); }
+  .memo-save-btn { margin-top: 10px; width: 100%; padding: 12px; background: linear-gradient(135deg, #7c6ff7, #5b8dd9); border: none; border-radius: 10px; color: #fff; font-size: 13px; font-weight: 700; font-family: 'Noto Sans KR', monospace; cursor: pointer; letter-spacing: 1px; transition: opacity 0.15s; }
+  .memo-save-btn:active { opacity: 0.7; }
+  .memo-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .save-status { margin-top: 8px; font-size: 11px; text-align: center; color: var(--text3); letter-spacing: 1px; min-height: 16px; }
+  .save-status.ok { color: var(--ai); }
+  .save-status.err { color: var(--deadline); }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="list-view" class="view">
+    <div id="header">
+      <div class="header-top">
+        <div class="logo-row">
+          <div class="logo-mark">UR</div>
+          <div>
+            <div class="logo-text">UNKNOWN REPORT</div>
+            <div class="logo-sub">제작 일정 관리</div>
+          </div>
+        </div>
+        <div class="header-stats">
+          <div class="hstat">
+            <div class="hstat-val" id="stat-conti" style="color:#1fd4b0">0<span class="hstat-unit">화</span></div>
+            <div class="hstat-label">콘티버퍼</div>
+          </div>
+          <div class="hstat">
+            <div class="hstat-val" id="stat-done" style="color:#7c6ff7">0</div>
+            <div class="hstat-label">완료화수</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill"><span class="stat-pill-label">마감완료</span><span class="stat-pill-val" id="stat-deadline" style="color:#e8415a">0</span></div>
+        <div class="stat-pill"><span class="stat-pill-label">진행중</span><span class="stat-pill-val" id="stat-active" style="color:#f07640">0</span></div>
+        <div class="stat-pill"><span class="stat-pill-label">전체화수</span><span class="stat-pill-val" id="stat-total" style="color:#7a7f96">0</span></div>
+      </div>
+    </div>
+    <div class="list-inner">
+      <div class="section-label">EPISODES</div>
+      <div id="ep-list"></div>
+      <div class="add-btn-wrap">
+        <button class="add-ep-btn" onclick="addEpisode()">＋ 에피소드 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="detail-view" class="view hidden">
+    <div class="detail-header">
+      <div class="detail-header-top">
+        <button class="back-btn" onclick="goBack()">‹</button>
+        <div class="detail-title-wrap">
+          <input class="detail-title" id="detail-title-input" type="text" oninput="updateTitle(this.value)" />
+        </div>
+        <button class="delete-ep-btn" onclick="deleteEpisode()">삭제</button>
+      </div>
+      <div class="detail-deadline-row">
+        <span class="deadline-label">마감일</span>
+        <input type="date" class="deadline-input" id="deadline-input" onchange="updateDeadline(this.value)" />
+      </div>
+      <div style="margin-top:10px">
+        <div class="detail-prog-row">
+          <div class="detail-prog-bar"><div class="detail-prog-fill" id="detail-prog-fill"></div></div>
+          <div class="detail-prog-pct" id="detail-prog-pct">0%</div>
+        </div>
+      </div>
+    </div>
+    <div class="stages-wrap" id="stages-wrap"></div>
+    <div class="memo-wrap">
+      <div class="memo-label">MEMO</div>
+      <textarea class="memo-area" id="memo-area" rows="4"
+        placeholder="작업 메모, 수정사항, 특이사항..."
+        oninput="updateMemo(this.value)"></textarea>
+      <button class="memo-save-btn" onclick="saveToNotion()">📝 노션에 저장</button>
+      <div class="save-status" id="save-status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 노션 설정 ──
+const NOTION_TOKEN = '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';
+const MEMO_PARENT_PAGE_ID = '36e8169c-6a21-81df-bdc2-fb89cd7ceffe'; // 📝 메모 페이지 ID
+
+// 월별 페이지 ID 캐시 (localStorage에 저장)
+function getMonthKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+}
+function getMonthLabel() {
+  const now = new Date();
+  return `${now.getFullYear()}년 ${now.getMonth()+1}월`;
+}
+
+function getCachedPageId(key) {
+  try { return localStorage.getItem('notion_month_' + key); } catch(e) { return null; }
+}
+function setCachedPageId(key, id) {
+  try { localStorage.setItem('notion_month_' + key, id); } catch(e) {}
+}
+
+async function getOrCreateMonthPage() {
+  const key = getMonthKey();
+  const cached = getCachedPageId(key);
+  if (cached) return cached;
+
+  // 새 월 페이지 생성
+  const res = await fetch('https://api.notion.com/v1/pages', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${NOTION_TOKEN}`,
+      'Content-Type': 'application/json',
+      'Notion-Version': '2022-06-28'
+    },
+    body: JSON.stringify({
+      parent: { page_id: MEMO_PARENT_PAGE_ID },
+      icon: { type: 'emoji', emoji: '📅' },
+      properties: {
+        title: { title: [{ type: 'text', text: { content: getMonthLabel() } }] }
+      }
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.message || '페이지 생성 실패');
+  }
+  const page = await res.json();
+  setCachedPageId(key, page.id);
+  return page.id;
+}
+
+async function saveToNotion() {
+  const btn = document.querySelector('.memo-save-btn');
+  const status = document.getElementById('save-status');
+  const ep = getEp();
+  if (!ep) return;
+  const memo = ep.memo?.trim();
+  if (!memo) { status.textContent = '메모 내용이 없습니다.'; status.className = 'save-status err'; return; }
+
+  btn.disabled = true;
+  status.textContent = '저장 중...';
+  status.className = 'save-status';
+
+  try {
+    const pageId = await getOrCreateMonthPage();
+
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    const res = await fetch(`https://api.notion.com/v1/blocks/${pageId}/children`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${NOTION_TOKEN}`,
+        'Content-Type': 'application/json',
+        'Notion-Version': '2022-06-28'
+      },
+      body: JSON.stringify({
+        children: [
+          { object: 'block', type: 'heading_3', heading_3: { rich_text: [{ type: 'text', text: { content: `${dateStr} ${timeStr} — ${ep.title}` } }] } },
+          { object: 'block', type: 'paragraph', paragraph: { rich_text: [{ type: 'text', text: { content: memo } }] } },
+          { object: 'block', type: 'divider', divider: {} }
+        ]
+      })
+    });
+
+    if (res.ok) {
+      status.textContent = '✓ 노션에 저장됐습니다';
+      status.className = 'save-status ok';
+    } else {
+      const err = await res.json();
+      status.textContent = '저장 실패: ' + (err.message || res.status);
+      status.className = 'save-status err';
+    }
+  } catch(e) {
+    status.textContent = '오류: ' + e.message;
+    status.className = 'save-status err';
+  }
+  btn.disabled = false;
+}
+
+// ── 스테이지 ──
+const STAGES = [
+  { id:'scenario', label:'시나리오', type:'story' },
+  { id:'conti',    label:'콘티',     type:'story' },
+  { id:'rough',    label:'러프',     type:'draw'  },
+  { id:'pentouch', label:'펜터치',   type:'ai'    },
+  { id:'bg_line',  label:'배경선화', type:'ai'    },
+  { id:'bg_color', label:'배경채색', type:'ai'    },
+  { id:'ch_color', label:'인물채색', type:'ai'    },
+  { id:'composite',label:'합성',     type:'manual'},
+  { id:'post',     label:'후처리',   type:'manual'},
+  { id:'deadline', label:'마감',     type:'deadline'},
+];
+const TYPE_COLOR = { story:'#5b8dd9', draw:'#9b7cf4', ai:'#1fd4b0', manual:'#f07640', deadline:'#e8415a' };
+const TYPE_LABEL = { story:'기획', draw:'작화', ai:'AI', manual:'수작업', deadline:'마감' };
+
+let data = { episodes: [] };
+let currentId = null;
+
+function save() { try { localStorage.setItem('ur_schedule', JSON.stringify(data)); } catch(e) {} }
+function load() {
+  try {
+    const raw = localStorage.getItem('ur_schedule');
+    if (raw) data = JSON.parse(raw);
+    if (!data.episodes || !data.episodes.length) initDefault();
+  } catch(e) { initDefault(); }
+}
+function initDefault() {
+  data.episodes = Array.from({length:8}, (_,i) => makeEpisode(i+1));
+  save();
+}
+function makeEpisode(num) {
+  return { id: Date.now() + num, title: `${num}화`, deadlineDate: '', stages: Object.fromEntries(STAGES.map(s => [s.id, false])), memo: '' };
+}
+function getProgress(ep) { return Math.round(STAGES.filter(s => ep.stages[s.id]).length / STAGES.length * 100); }
+function getStatus(ep) {
+  const done = STAGES.filter(s => ep.stages[s.id]).length;
+  if (done === 0) return 'pending';
+  if (done === STAGES.length) return 'done';
+  return 'active';
+}
+function getEp() { return data.episodes.find(e => e.id === currentId); }
+
+function renderList() {
+  const conti = data.episodes.filter(e => e.stages.conti).length;
+  const done  = data.episodes.filter(e => getStatus(e) === 'done').length;
+  const deadline = data.episodes.filter(e => e.stages.deadline).length;
+  const active = data.episodes.filter(e => getStatus(e) === 'active').length;
+  document.getElementById('stat-conti').innerHTML = conti + '<span class="hstat-unit">화</span>';
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-deadline').textContent = deadline;
+  document.getElementById('stat-active').textContent = active;
+  document.getElementById('stat-total').textContent = data.episodes.length;
+
+  const list = document.getElementById('ep-list');
+  list.innerHTML = '';
+  data.episodes.forEach(ep => {
+    const prog = getProgress(ep);
+    const status = getStatus(ep);
+    const progColor = prog === 100 ? '#1fd4b0' : '#7c6ff7';
+    const dots = STAGES.map(s => `<div class="stage-dot" style="background:${ep.stages[s.id] ? TYPE_COLOR[s.type] : '#1d2030'}"></div>`).join('');
+    const deadlineStr = ep.deadlineDate ? `<span class="ep-deadline">${ep.deadlineDate.replace(/-/g,'.')}</span>` : '';
+    const card = document.createElement('div');
+    card.className = 'ep-card';
+    card.innerHTML = `
+      <div class="ep-card-top"><span class="ep-card-title">${ep.title}</span><span class="ep-status ${status}">${{pending:'대기',active:'진행',done:'완료'}[status]}</span></div>
+      <div class="ep-prog-bar"><div class="ep-prog-fill" style="width:${prog}%;background:${progColor}"></div></div>
+      <div class="ep-card-bottom"><div class="ep-stages-preview">${dots}</div><div style="display:flex;align-items:center;gap:8px">${deadlineStr}<span class="ep-pct">${prog}%</span></div></div>`;
+    card.addEventListener('click', () => openDetail(ep.id));
+    list.appendChild(card);
+  });
+}
+
+function openDetail(id) {
+  currentId = id; renderDetail();
+  document.getElementById('list-view').classList.add('hidden');
+  document.getElementById('detail-view').classList.remove('hidden');
+  document.getElementById('detail-view').scrollTop = 0;
+  document.getElementById('save-status').textContent = '';
+  document.getElementById('save-status').className = 'save-status';
+}
+function goBack() {
+  document.getElementById('detail-view').classList.add('hidden');
+  document.getElementById('list-view').classList.remove('hidden');
+  renderList();
+}
+function renderDetail() {
+  const ep = getEp(); if (!ep) return;
+  document.getElementById('detail-title-input').value = ep.title;
+  document.getElementById('deadline-input').value = ep.deadlineDate || '';
+  document.getElementById('memo-area').value = ep.memo || '';
+  renderDetailProgress(ep); renderStages(ep);
+}
+function renderDetailProgress(ep) {
+  const prog = getProgress(ep);
+  const fill = document.getElementById('detail-prog-fill');
+  fill.style.width = prog + '%';
+  fill.style.background = prog === 100 ? 'linear-gradient(90deg,#1fd4b0,#06b6d4)' : 'linear-gradient(90deg,#7c6ff7,#5b8dd9)';
+  document.getElementById('detail-prog-pct').textContent = prog + '%';
+}
+function renderStages(ep) {
+  const wrap = document.getElementById('stages-wrap');
+  wrap.innerHTML = '';
+  STAGES.forEach((stage, idx) => {
+    const done = ep.stages[stage.id];
+    const color = TYPE_COLOR[stage.type];
+    const row = document.createElement('div');
+    row.className = 'stage-row' + (done ? ' checked' : '');
+    if (done) { row.style.background = color + '18'; row.style.borderColor = color + '55'; }
+    row.innerHTML = `
+      <span class="stage-num">${String(idx+1).padStart(2,'0')}</span>
+      <div class="stage-check" style="border-color:${color};background:${done?color:'transparent'}">${done ? '✓' : ''}</div>
+      <div class="stage-info"><div class="stage-name">${stage.label}</div><div class="stage-type-label" style="color:${color}">${TYPE_LABEL[stage.type]}</div></div>`;
+    row.addEventListener('click', () => toggleStage(stage.id));
+    wrap.appendChild(row);
+  });
+}
+
+function toggleStage(stageId) { const ep = getEp(); if (!ep) return; ep.stages[stageId] = !ep.stages[stageId]; save(); renderDetailProgress(ep); renderStages(ep); }
+function updateTitle(val) { const ep = getEp(); if (!ep) return; ep.title = val; save(); }
+function updateDeadline(val) { const ep = getEp(); if (!ep) return; ep.deadlineDate = val; save(); }
+function updateMemo(val) { const ep = getEp(); if (!ep) return; ep.memo = val; save(); }
+function addEpisode() { const ep = makeEpisode(data.episodes.length + 1); ep.id = Date.now(); data.episodes.push(ep); save(); openDetail(ep.id); }
+function deleteEpisode() {
+  if (data.episodes.length <= 1) { alert('마지막 에피소드는 삭제할 수 없습니다.'); return; }
+  if (!confirm('이 에피소드를 삭제할까요?')) return;
+  data.episodes = data.episodes.filter(e => e.id !== currentId); save(); goBack();
+}
+
+load(); renderList();
+</script>
+</body>
+</html>
